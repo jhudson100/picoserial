@@ -32,7 +32,7 @@ dist: clean
 	$(MAKE) -j2 conf conf-w
 	$(MAKE) -j6 build build-w
 	cp build/picoserial.uf2 ./picoserial-pico.uf2
-	cp build-w/picoseria;.uf2 ./picoserial-pico_w.uf2
+	cp build-w/picoserial.uf2 ./picoserial-pico_w.uf2
 
 conf:
 	mkdir -p build
