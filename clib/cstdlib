@@ -1,0 +1,9 @@
+// Copyright (c) 2026 J Hudson
+// See the LICENSE file for more information.
+
+#pragma once
+#include <stdlib.h>
+namespace std{
+    void free(void* v);
+    void* malloc(unsigned size);
+}
