@@ -26,12 +26,32 @@ static queue_t lineChange;
 
 static uart_inst_t* uart = uart0;
 
+//we count how many consecutive valid ASCII alphabetic characters we've received.
+//Once we've seen enough, we enable the transmit line
+bool transmitEnabled=false;
+unsigned consecutiveASCII=0;
+
 void pullDataFromUart(){
     while( uart_is_readable(uart)){
         ledPulse();
         uint8_t c;
         //we verified  the uart is readable, so this should not block
         uart_read_blocking(uart, &c, 1);
+
+        if(!transmitEnabled){
+            //this also catches
+            //use 'z' instead of 126
+            if( (c >= 'A' && c <= 'Z') || (c>='a' && c <= 'z') || c == ' ' || c == '\r' || c == '\n' || (c >= '0' && c <= '9' ) ){
+                ++consecutiveASCII;
+                if( consecutiveASCII >= 10 ){
+                    gpio_set_function(SERIAL_UART_GPIO_TMIT, GPIO_FUNC_UART);
+                    transmitEnabled=true;
+                }
+            } else {
+                consecutiveASCII=0;
+            }
+        }
+
         if(!queue_try_add(&toHost, &c))
             break;
     }
@@ -50,7 +70,12 @@ void pushDataToUart(){
 
 void initUART(){
     //must set gpio function first to avoid losing data
-    gpio_set_function(SERIAL_UART_GPIO_TMIT, GPIO_FUNC_UART);
+    //however, we leave the tmit pin as an input until we've
+    //received some valid data -- this is to ensure we don't
+    //back-power whatever is attached to our Pico
+    //on bootup, gpio function is set to null, which
+    //leaves pin floating.
+    
     gpio_set_function(SERIAL_UART_GPIO_RECV, GPIO_FUNC_UART);
     
     //After GPIO is set up, initialize uart
